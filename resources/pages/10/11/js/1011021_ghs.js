@@ -1,0 +1,183 @@
+import moment from "moment";
+let rpt1011021 = {
+    print: async (that, reportInfo, p_search) => {
+      let p_param = [...p_search];
+      p_param.push(that.salary_security);
+
+      if(reportInfo.CODE == '01') {
+        await printSummary(that, reportInfo,p_param) ;
+      }
+
+      if(reportInfo.CODE == '02') {
+        await printDetail(that, reportInfo,p_param) ;
+      }
+    
+      that.isProcessing = false;
+    },
+  
+    print2: async (that, reportInfo, p_search) => {
+      let p_param = [...p_search];
+  
+      let report_no = reportInfo["CODE"];
+      let report_path = reportInfo.REPORT_PATH;
+      let reportHeader = {};
+      let excel = [];
+      let report_name = reportInfo.NAME + ".xlsx";
+  
+      reportHeader = {
+          USER_NAME: that.user.USER_NAME
+      };
+  
+  
+      switch (report_no) {
+        case "01": {
+          excel = [
+              {
+                sheet: 1,
+                insertRange: [
+                    { range: "A2:X4", data: reportHeader },//header
+                ],
+                insertRows: [
+                    {
+                        sequence: "continue",
+                        startRow: 6, proc: "hr_rpt_1010020_insurance", params: [...p_param], dateColumns: ["JOIN_DT", "LEFT_DT", "SUBMIT_BOOK_DT", "RETURN_BOOK_DT"], stringColumns: ["EMP_ID", "ID_NUM", "OLD_ID"],
+                    }
+                ],
+              },
+          ];
+          break;
+        }
+        default: report_path = ""; break;
+      }
+  
+      if (!report_path) {
+        that.showNotification(  "danger", that.$t("please_select_report"), "", 4000 );
+        return;
+      }
+  
+      that.isProcessing = true;
+  
+      const res = await that.$axios.$get('/dso/makereport', { responseType: "blob", params: { template: report_path, excel: JSON.stringify(excel) } });
+      if (res && res.size > 0) {
+        that._ExcelSaveAs(res, report_name);
+      } else {
+        that.showNotification("danger", that.$t("fail_to_export_report"), "", 4000);
+      }
+  
+      that.isProcessing = false;
+    }
+  
+  };
+
+  let printSummary = async(that, reportInfo, p_search) => {
+    let p_param = [...p_search];
+
+    let report_no = reportInfo["CODE"];
+    let report_path = reportInfo.REPORT_PATH;
+    let report_name = reportInfo.NAME + ".xlsx";
+    let startSalCol = 12;
+    let reportHeader = {};
+    let hiddenCols = [];
+    let excel = [];
+    let doc = {};
+    let reportType = "excel";
+  
+    reportHeader = {
+      H1: that.$t("no"), H2: that.$t("organization"), H3: that.$t("work_group"), H4: that.$t("emp_id"), H5: that.$t("old_id"),
+      H6: that.$t("full_name"), H7: that.$t("photo"), H8: that.$t("id_num"), H9: that.$t("join_dt"), H10: that.$t("employee_type"),
+      H11: that.$t("project"), H12: that.$t("pro_sal"), H13: that.$t("basic_sal"),
+      H34: that.$t("birth_dt"), H35: that.$t("place_birth"), H36: that.$t("job_type"), H37: that.$t("pos_type"),
+      USER_NAME: that.user.USER_NAME
+    };
+
+    if (that.salary_security === "Y") {
+      for (let i = 1; i <= 20; i++) {
+        let allowIdx = that.allowanceList.findIndex(x => Number(x.CODE.replace("A", "")) == i);
+        if (allowIdx >= 0) {
+          let allow = that.allowanceList[allowIdx];
+
+          if (allow.NUM1 === "1") {
+              reportHeader["H" + (startSalCol + 1 + Number((allow.CODE.replace("A", ""))))] = allow.NAME;
+          } else {
+              hiddenCols.push((startSalCol + 1) + i); //(startSalCol + 1): 2 column salary
+          }
+
+        } else {
+          hiddenCols.push((startSalCol + 1) + i); //(startSalCol + 1): 2 column salary
+        }
+      }
+    } else {
+      hiddenCols = Array.from(Array(34), (_, x) => (x >= 12 && x <= 33) ? x : null).filter(x => x != null);
+    }
+
+    excel = [
+      {
+        sheet: 1,
+        insertRange: [
+          { range: "A2:AK5", data: reportHeader },//header
+        ],
+        insertRows: [
+          {
+            sequence: "continue",
+            startRow: 6, proc: "hr_rpt_1010020_summary", params: [...p_param], imageColumns: ["BASE64"], dateColumns: ["JOIN_DT", "BIRTH_DT"], stringColumns: ["EMP_ID", "ID_NUM", "OLD_ID"]
+          }
+        ],
+        hideColumns: hiddenCols
+      },
+    ];
+
+    that.isProcessing = true;
+  
+    let res = null;
+    if (reportType === "excel") {
+        res = await that.$axios.$get('/dso/makereport', { responseType: "blob", params: { template: report_path, excel: JSON.stringify(excel) } });
+    } 
+
+    if (res && res.size > 0) {
+        that._ExcelSaveAs(res, report_name);
+    } else {
+        that.showNotification("danger", that.$t("fail_to_export_report"), "", 4000);
+    }
+  
+    that.isProcessing = false;
+
+  };
+
+  
+  let printDetail = async(that, reportInfo, p_search) => {
+    let p_param = [...p_search];
+    if(that.salary_security === "N") {
+      reportInfo.REPORT_PATH = "report/10/10/ghansoll/1011021_employee_detail_no_sal.xlsx";
+    }
+
+    let excel = [
+      {
+        sheet: 1,
+        insertRange: [
+            { range: "B2:C3", data: {CRT_BY:that.user.USER_NAME, CRT_DT:  moment().format('DD/MM/YYYY')} },//header
+        ],
+        insertRows: [
+            {
+                startRow: 7, proc: "hr_rpt_1010020_detail", params: [...p_param]
+                , dateColumns: ["JOIN_DT", "LEFT_DT", "BIRTH_DT", "ISSUE_DT", "BEGIN_PROBATION", "END_PROBATION", "BEGIN_CONTRACT", "END_CONTRACT" ]
+                , stringColumns: ["EMP_ID", "ID_NUM", "OLD_ID", 'ACCOUNT'],
+            }
+        ],
+      },
+    ];
+
+    that.isProcessing = true;
+  
+    let res = null;
+    res = await that.$axios.$get('/dso/makereport', { responseType: "blob", params: { template: reportInfo.REPORT_PATH, excel: JSON.stringify(excel) } });
+    if (res && res.size > 0) {
+        that._ExcelSaveAs(res, reportInfo.NAME + ".xlsx");
+    } else {
+        that.showNotification("danger", that.$t("fail_to_export_report"), "", 4000);
+    }
+  
+    that.isProcessing = false;
+
+  };
+  
+  export default rpt1011021;

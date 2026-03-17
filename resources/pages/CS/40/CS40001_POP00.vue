@@ -1,0 +1,1240 @@
+<!-- ================================================================= BEGIN DESIGN LAYOUT======================================================================================= -->
+<template>
+<v-container fluid class="pa-0" v-resize="onResize">
+  <!-- ================================================================= POPUP ======================================================================================= -->
+  <v-dialog v-model="DLG_NEW_UPDATE" max-width="1500">
+    <v-card>
+      <v-card-title class="headline primary-gradient white--text py-2">
+        <span>{{ $t("dispatch_order_request") }}</span>
+        <v-spacer></v-spacer>
+        <v-icon dark @click="DLG_NEW_UPDATE = false">mdi-close-thick</v-icon>
+      </v-card-title>
+      <v-card-actions>
+        <v-container fluid class="pt-0">
+          <v-row no-gutters>
+            <v-col cols="6"> </v-col>
+            <v-col cols="6">
+              <v-row justify="end" class="mr-1">     
+                <BaseButton icon_type="add_new" :btn_text="$t('new')" @onclick="On_Click('NEW')"  />
+                <BaseButton icon_type="save" :btn_text="$t('save')" :disabled="btn_save" @onclick="On_Click('SAVE')" v-show="POP_DATA.DO_YN=='N'" />
+                <BaseButton icon_type="confirm" :btn_text="$t('confirm')" :disabled="btn_confirm" @onclick="On_Click('CONFIRM')" v-show="POP_DATA.DO_YN=='N'" />
+                <BaseButton icon_type="cancel" :btn_text="$t('cancel')" :disabled="btn_cancel" @onclick="On_Click('CANCEL')" v-show="POP_DATA.DO_YN=='N'" />
+                <BaseButton icon_type="delete" :btn_text="$t('delete')" :disabled="btn_delete" @onclick="On_Click('DELETE')" v-show="POP_DATA.DO_YN=='N'" />
+                <BaseButton icon_type="print" :btn_text="$t('print')" :disabled="POP_DATA.OUT_STATUS != 'COMPLETE'" @onclick="On_Click('PRINT2')"  />
+                <BaseButton icon_type="attach" :btn_text="$t('attached_file')" :disabled="btn_upload" @onclick="On_Click('ATTACHED_FILE')" />                
+              </v-row>
+            </v-col>            
+          </v-row>
+          <v-spacer></v-spacer>
+          <v-row no-gutters class="pl-1 pr-1 pt-1 pb-2">
+            <v-col cols="12">
+              <v-row no-gutters class="pb-2">
+                <v-col cols="12">
+                  <v-card>
+                    <v-row class="pl-5 pr-5">
+                      <v-col cols="2">
+                        <BaseSelect :label="$t('company')" v-model="POP_DATA.DO_COMP_PK" :lstData="cbo_Company" item-text="TEXT" item-value="PK" />
+                      </v-col>
+                      <v-col cols="2">
+                        <BaseSelect :label="$t('biz_center')" v-model="POP_DATA.DO_BIZ" :lstData="cbo_Biz" item-text="TEXT" item-value="PK" />
+                      </v-col>
+                      <v-col cols="2">
+                        <v-text-field :readonly="true" disabled clearable dense hide-details :label="$t('do_req_no')" v-model="POP_DATA.DO_NO"></v-text-field>
+                      </v-col>
+                      <v-col cols="2">
+                        <date-picker :defaultType="'today'" :isClearable="true" :isDisabled="false" :label="$t('do_req_date')" :inputValue="POP_DATA.DO_DT" @returnValue="POP_DATA.DO_DT = $event"></date-picker>
+                      </v-col>
+                      <v-col cols="2">
+                        <date-picker :defaultType="''" :isClearable="true" :isDisabled="false" :label="$t('out_plan_date')" :inputValue="POP_DATA.DO_OUT_PLAN_DT" @returnValue="POP_DATA.DO_OUT_PLAN_DT= $event"></date-picker>
+                      </v-col>
+                    </v-row>
+                    <v-row class="pl-5 pr-5">
+                      <v-col cols="2">
+                        <v-text-field clearable dense hide-details :label="$t('ct_no')" v-model="POP_DATA.DO_CT_NO"></v-text-field>
+                      </v-col>
+                      <v-col cols="2">
+                        <v-select disabled dense hide-details  item-value="CODE" item-text="NAME" :label="$t('out_type')" :items="p_cbo_out" v-model="POP_DATA.DO_OUT_TYPE"></v-select>
+                      </v-col>
+                      <v-col cols="2">
+                        <v-select disabled dense hide-details item-value="CODE" item-text="NAME" :label="$t('slip_status')" :items="p_cbo_status" v-model="POP_DATA.DO_SLIP_STATUS"></v-select>
+                      </v-col>
+                      <v-col cols="2">
+                        <v-select disabled dense hide-details item-value="CODE" item-text="NAME" :label="$t('out_status')" :items="p_cbo_out_status" v-model="POP_DATA.OUT_STATUS"></v-select>
+                      </v-col> 
+                      <v-col cols="2">
+                         <BaseSelect
+                          :label="$t('storage_type')"
+                          v-model="POP_DATA.STORAGE_TYPE"
+                          :lstData="lstStorageType"
+                          item-text="NAME"
+                          item-value="CODE"
+                        />
+                      </v-col> 
+                    </v-row>
+                    <v-row class="pl-5 pr-5">
+                      <v-col cols="4">
+                        <v-text-field dense :readonly="true" hide-details :label="$t('consignor')" v-model="POP_DATA.DO_CONSIGNOR_NM">
+                          <template v-slot:append>
+                            <v-tooltip bottom>
+                              <template v-slot:activator="{ on }">
+                                <v-icon v-on="on" :color="currentTheme" @click="On_Click('CONSIGNOR_POP')">mdi-window-restore</v-icon>
+                              </template>
+                            </v-tooltip>
+                            <v-tooltip bottom>
+                              <template v-slot:activator="{ on }">
+                                <v-icon v-on="on" :color="currentTheme" @click="POP_DATA.DO_CONSIGNOR_PK = '', POP_DATA.DO_CONSIGNOR_ID = '', POP_DATA.DO_CONSIGNOR_NM = '', POP_DATA.DO_ADDRESS= ''">mdi-eraser</v-icon>
+                              </template>
+                            </v-tooltip>
+
+                          </template>
+                        </v-text-field>
+                      </v-col>
+                      <v-col cols="4">
+                        <v-text-field dense hide-details clearable :label="$t('address')" v-model="POP_DATA.DO_ADDRESS"></v-text-field>
+                      </v-col>
+                      <v-col cols="2">
+                        <v-select disabled dense hide-details item-value="CODE" item-text="NAME" :label="$t('partner_type')" :items="p_cbo_partner" v-model="POP_DATA.DO_PARTNER_TYPE"></v-select>
+                      </v-col>
+                    </v-row>
+                    <v-row class="pl-5 pr-5">
+                      <v-col cols="2">
+                        <v-text-field clearable dense hide-details :label="$t('truck_container')" v-model="POP_DATA.DO_TRUCK_CONTAINER"></v-text-field>
+                      </v-col>
+                      <v-col cols="2">
+                        <v-text-field readonly  dense hide-details :label="$t('consignor_pic')" v-model="POP_DATA.DO_CONSIGNOR_PIC">
+                          <template v-slot:append>
+                            <v-tooltip bottom>
+                              <template v-slot:activator="{ on }">
+                                <v-icon v-on="on" :color="currentTheme" @click="On_Click('CONSIGNOR_PIC')">mdi-window-restore</v-icon>
+                              </template>
+                            </v-tooltip>
+                            <v-tooltip bottom>
+                              <template v-slot:activator="{ on }">
+                                <v-icon v-on="on" :color="currentTheme" @click="POP_DATA.CONSIG_PIC_PK = '', POP_DATA.DO_CONSIGNOR_PIC = ''">mdi-eraser</v-icon>
+                              </template>
+                            </v-tooltip> 
+                          </template>
+                        </v-text-field>
+                      </v-col>
+                      <v-col cols="2">
+                        <v-text-field clearable dense hide-details :label="$t('contact_no')" v-model="POP_DATA.DO_CONTACT_NO"></v-text-field>
+                      </v-col>
+                      <v-col cols="4">
+                        <v-text-field clearable dense hide-details :label="$t('remark')" v-model="POP_DATA.DO_REMARK"></v-text-field>
+                      </v-col>
+                    </v-row>
+                  </v-card>
+                </v-col>
+              </v-row>
+              <v-row no-gutters>
+                <v-col cols="9"> </v-col>
+                <v-col cols="3">
+                  <div class="d-flex">
+                    <BaseButton icon_type="set" :btn_text="$t('get_ro_no')" :disabled="btn_GetDO || POP_DATA.DO_YN=='Y' " @onclick="On_Click('GET_RO')" />
+                    <BaseButton icon_type="save" :btn_text="$t('save')" :disabled="btn_save_detail || POP_DATA.DO_YN=='Y'" @onclick="On_Click('SAVE_DETAIL')" />
+                    <BaseButton icon_type="delete" :btn_text="$t('delete')" :disabled="btn_delete_detail || POP_DATA.DO_YN=='Y'" @onclick="On_Click('DELETE_DETAIL')" />
+                  </div>
+                </v-col>
+              </v-row>
+              <v-spacer></v-spacer>
+              <v-row no-gutters>
+                <v-col cols="12" class=" pt-1">
+                  <DataGridView ref="grdDetail" :header="[  {dataField: 'SEQ',              caption: this.$t('seq') ,        allowEditing: false }, 
+                                                {dataField: 'RO_NO',            caption: this.$t('ro_no'), allowEditing: false },   
+                                                {dataField: 'RO_DATE',          caption: this.$t('ro_date'), allowEditing: false, dataType:'date' }, 
+                                                {dataField: 'CATEROGY',         caption: this.$t('category'), allowEditing: false },  
+                                                {dataField: 'ITEM_CODE',        caption: this.$t('item_code'), allowEditing: false },  
+                                                {dataField: 'ITEM_NAME',        caption: this.$t('item_name'), allowEditing: false },  
+                                                {dataField: 'UOM',              caption: this.$t('unit'), allowEditing: true },
+                                                {dataField: 'WEIGHT_UNIT',      caption: this.$t('w_count'), allowEditing: false, formatFloat:this.cwCommonParam.CW_F_NUM1  },
+                                                {dataField: 'QTY',              caption: this.$t('count'), allowEditing: true, formatFloat:this.cwCommonParam.CW_F_NUM2 , bgColor:'yellow' },
+                                                {dataField: 'TOTAL_WEIGHT',     caption: this.$t('qty'), allowEditing: false, formatFloat:this.cwCommonParam.CW_F_NUM3 },
+                                                {dataField: 'BALANCE',              caption: this.$t('balance'), allowEditing: true, formatFloat:this.cwCommonParam.CW_F_NUM2 },
+                                                {dataField: 'P_SIZE',           caption: this.$t('size'), allowEditing: false },                                              
+                                                {dataField: 'LOT_NO',           caption: this.$t('serial_no_lot_no'), allowEditing: false },      
+                                                {dataField: 'EXPIRE_DATE',      caption: this.$t('expire_date'), allowEditing: false,     dataType:'date' },                                          
+                                                {dataField: 'MANU_DATE',        caption: this.$t('manu_date'), allowEditing: false,     dataType:'date' },                                          
+                                                {dataField: 'MEASURE_YN',       caption: this.$t('measure_weight'), allowEditing: false,     dataType:'checkbox' } ,
+                                                {dataField: 'DESCRIPTION',      caption: this.$t('remark'), allowEditing: true,  }           
+                                            ]" sel_procedure="CW_SEL_CS40001_DETAIL_NOCACHE" :filter_paras="[this.POP_DATA.PK, this.POP_DATA.DO_PK]" upd_procedure="CW_UPD_CS40001_DETAIL" :update_paras="['TLG_DO_D_HIS_PK','TLG_DO_D_PK', 'TLG_DO_M_PK', 'TLG_RO_M_PK', 'TLG_RO_D_PK', 'TLG_DO_M_HIS_PK', 'QTY', 'DESCRIPTION']" :max_height="limitHeight - 100" @is_process="isProcessing=$event" select_mode="Multiple" @row-updated="On_CheckQtyDetail" />
+                </v-col>
+              </v-row>
+            </v-col>
+          </v-row>
+        </v-container>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="dlg_upload_file" max-width="500">
+    <v-card>
+      <v-card-title class="headline primary-gradient white--text py-2">
+        <span>{{ $t("attached_file") }}</span>
+        <v-spacer></v-spacer>
+        <v-icon dark @click="dlg_upload_file = false">mdi-close-thick</v-icon>
+      </v-card-title>
+      <v-card-actions>
+        <v-container fluid class="pt-0">
+          <v-row no-gutters>
+            <v-col cols="9" class=" pt-1">
+            </v-col>
+            <v-col cols="3" class=" pt-1">
+              <BaseButton icon_type="save" :btn_text="$t('save')" :disabled="btn_save_file" @onclick="On_Click('SAVE_FILE')" />
+            </v-col>
+          </v-row>
+          <v-row no-gutters>
+            <v-col cols="12" class=" pt-1">
+              <v-text-field clearable dense hide-details :label="$t('remark')" v-model="file_remark"></v-text-field>
+            </v-col>
+          </v-row>
+          <v-row no-gutters>
+            <v-col cols="12" class=" pt-1">
+              <v-file-input chips counter multiple show-size small-chips any @change="onFilePicked"></v-file-input>
+            </v-col>
+          </v-row>
+        </v-container>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+
+  <v-dialog v-model="dlg_get_do" max-width="1000">
+    <v-card>
+      <v-card-title class="headline primary-gradient white--text py-2">
+        <span>{{ $t("get_ro") }}</span>
+        <v-spacer></v-spacer>
+        <v-icon dark @click="dlg_get_do = false">mdi-close-thick</v-icon>
+      </v-card-title>
+      <v-card-actions>
+        <v-container fluid class="pt-0">
+          <v-row no-gutters>
+            <v-col cols="12" class=" pt-1">
+              <DataGridView ref="gridPopM" :header="[  
+                                        {dataField: 'SEQ',caption: this.$t('seq'), allowEditing: false, formatFloat:'0' }, 
+                                        {dataField: 'SLIP_STATUS',caption: this.$t('status'), allowEditing: false },                                              
+                                        {dataField: 'RO_NO',caption: this.$t('ro_no'), allowEditing: false },   
+                                        {dataField: 'RO_DATE',caption: this.$t('ro_date'), allowEditing: false, dataType:'date' }, 
+                                        {dataField: 'INCOME_PLAN_DATE',caption: this.$t('income_plan_date'), allowEditing: false, dataType:'date' }, 
+                                        {dataField: 'PARTNER_ID',caption: this.$t('consignor_code'), allowEditing: false }, 
+                                        {dataField: 'PARTNER_NAME',caption: this.$t('consignor_name'), allowEditing: false },
+                                        {dataField: 'INCOME_TYPE',caption: this.$t('incoming_type'), allowEditing: false },  
+                                        {dataField: 'INCOME_STATUS',caption: this.$t('incoming_status'), allowEditing: false },
+                                        {dataField: 'BL_NO',caption: this.$t('bl_no'), allowEditing: false }, 
+                                        {dataField: 'CT_NO',caption: this.$t('cn_no'), allowEditing: false },       
+                                        {dataField: 'ORIGIN',caption: this.$t('origin'), allowEditing: false },
+                                        {dataField: 'ITEM_COUNT',caption: this.$t('item_count'), allowEditing: false, formatFloat:'0' },
+                                        {dataField: 'W_COUNT',caption: this.$t('w_count'), allowEditing: false, formatFloat: this.cwCommonParam.CW_F_NUM1},
+                                        {dataField: 'P_COUNT',caption: this.$t('p_count'), allowEditing: false, formatFloat: this.cwCommonParam.CW_F_NUM2},
+                                        {dataField: 'QTY',caption: this.$t('qty'), allowEditing: false, formatFloat: this.cwCommonParam.CW_F_NUM3 },
+                                        {dataField: 'TLG_RO_M_PK',caption: 'TLG_RO_M_PK', allowEditing: false, visible: false }
+
+                                    ]" sel_procedure="CW_SEL_CS40001_ROPOP" :filter_paras="[  this.POP_DATA.DO_COMP_PK , this.POP_DATA.DO_BIZ, '', this.POP_DATA.DO_CONSIGNOR_PK, '','','','','','','','','','','']" :max_height="limitHeight-400" @is_process="isProcessing=$event" @cellClick="On_Click('POPD')" />
+            </v-col>
+          </v-row>
+          <v-row>
+            <v-col cols="8" class=" pt-1">
+              <b><i> {{item_rows}}</i></b>
+            </v-col>
+            <v-col cols="4" class=" pt-1">
+              <div class="d-flex">
+                <BaseButton icon_type="set" :btn_text="$t('select')" @onclick="On_Click('SETRO')" />
+              </div>
+            </v-col>
+          </v-row>
+          <v-row no-gutters>
+            <v-col cols="12" class=" pt-1">
+              <DataGridView ref="gridPopD" :header="[  
+                                            {dataField: 'SEQ',caption: this.$t('seq'), allowEditing: false, formatFloat:'0' }, 
+                                            {dataField: 'CATEROGY',caption: this.$t('category'), allowEditing: false },  
+                                            {dataField: 'ITEM_CODE',caption: this.$t('item_code'), allowEditing: false },  
+                                            {dataField: 'ITEM_NAME',caption: this.$t('item_name'), allowEditing: false },  
+                                            {dataField: 'UOM',caption: this.$t('unit'), allowEditing: false },
+                                            {dataField: 'WEIGHT_UNIT',caption: this.$t('w_count'), allowEditing: false, formatFloat:this.cwCommonParam.CW_F_NUM1  },
+                                            {dataField: 'QTY',caption: this.$t('count'), allowEditing: true, formatFloat:this.cwCommonParam.CW_F_NUM2 , bgColor:'yellow'}, 
+                                            {dataField: 'TOTAL_WEIGHT',caption: this.$t('qty'), allowEditing: false, formatFloat:this.cwCommonParam.CW_F_NUM3 },
+                                            {dataField: 'BALANCE',caption: this.$t('balance'), allowEditing: false, formatFloat:this.cwCommonParam.CW_F_NUM2 },
+                                            {dataField: 'P_SIZE',caption: this.$t('size'), allowEditing: false },                                              
+                                            {dataField: 'LOT_NO',caption: this.$t('serial_no_lot_no'), allowEditing: false },      
+                                            {dataField: 'EXPIRE_DATE',caption: this.$t('expire_date'), allowEditing: false,     dataType:'date' },                                          
+                                            {dataField: 'MANUFACT_DATE',caption: this.$t('manu_date'), allowEditing: false,     dataType:'date' },                                          
+                                            {dataField: 'MEASURE_YN',caption: this.$t('measure_weight'), allowEditing: false,     dataType:'checkbox' },                                          
+                                            {dataField: 'LABEL_ISSUE_YN',caption: this.$t('sticker_label_issue'), allowEditing: false,     dataType:'checkbox' },                                          
+                                            {dataField: 'STICK_YN',caption: this.$t('sticker_stick'), allowEditing: false,     dataType:'checkbox' },                                                                    
+                                            {dataField: 'SETTLE_OPTION',caption: this.$t('settlement_option'), allowEditing: false },                                    
+                                        ]" sel_procedure="CW_SEL_CS40001_RODPOP" :filter_paras="[this.ro_pk]" :max_height="limitHeight-300" @is_process="isProcessing=$event" select_mode="Multiple" @onSelectionChanged="On_SelPopD" @row-updated="On_CheckQty" />
+            </v-col>
+          </v-row>
+        </v-container>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+  <!-- ================================================================= POPUP ======================================================================================= -->
+   <confirm-dialog ref="confirmDialog" @onConfirm="On_Click('AGREE_CONFIRM')"></confirm-dialog>
+  <alert-dialog ref="alertDialog"></alert-dialog>
+  <dynamic-dialog ref="dlg_pop" :companyPK="Number(sel_Company)" :header="dynamicHeader" :codeLabel="codeLabel" :nameLabel="nameLabel" :dialogTitle="dialogTitle" :procedure="procedure" :moreParas="moreParas" :autoSearch="autoSearch" @returnData="CallBack_DLG"></dynamic-dialog>
+  <partner-dialog ref="partnerDialog" @callBackData="handleReturnedPartner" />
+   <partner-confirm-dialog ref="refPartnerConfirmDialog"  @callBackData="callBackData" />
+   <free-item-dialog ref="refRoStocktemDialog"  @callBackData="callBackROStockItem" />
+
+  //  <files-upload-dialog ref="refFilesUploadDialog" />
+  <upload-files-dialog ref="refFilesUploadDialog" :obj="objSend" />
+
+</v-container>
+</template>
+
+<!-- ================================================================= END DESIGN LAYOUT & BEGIN SCRIPT ========================================================================= --> 
+
+<script>
+  /*==================================================================== BEGIN IMPORT COMPONENT ======================================================================================*/
+  import ConfirmDialog from "@/components/dialog/ConfirmDialog";
+  import DynamicDialog from "@/components/dialog/DynamicDialog";
+  import AlertDialog from "@/components/dialog/AlertDialog";
+  import DatePicker from '@/components/control/DatePicker';
+  import PartnerDialog from "@/components/dialog/CWPartnerDialog";
+  import PartnerConfirmDialog from '@/components/dialog/BusPartnerConfirmDialog';
+  import RoStocktemDialog from '@/pages/CS/40/CS40001_POP01';
+  // import FilesUploadDialog from '@/pages/CS/40/CS40001_POP02';
+	import UploadFilesDialog from  '@/components/dialog/upload-files-dialog';
+
+  /*==================================================================== END IMPORT COMPONENT & BEGIN export default==================================================================*/
+  export default {
+    /*############### DEFAULT #######################*/
+    layout: "default",
+    middleware: "user",
+    /*############### components ####################*/
+    components: {
+      ConfirmDialog,
+      AlertDialog,
+      DynamicDialog,
+      DatePicker,
+      PartnerDialog,
+      PartnerConfirmDialog,
+      // FilesUploadDialog,
+			UploadFilesDialog,
+      'free-item-dialog': RoStocktemDialog,
+      
+    },
+    /*############### data ####################*/
+    data: () =>
+      ({
+				objSend:{
+					tableName: "TLG_DO_REQ_M",
+					selPro:"CW_SEL_CS40001_POP02_1",
+					updPro1:"CW_UPD_CS40001_POP02_1",
+					updPro2:"CW_UPD_CS40001_POP02_2"
+				},
+        dynamicHeader   : [],
+        codeLabel       : "",
+        nameLabel       : "",
+        dialogTitle     : "",
+        procedure       : "",
+        moreParas       : null,
+        autoSearch      : false,
+        action_dlg      : "",
+        sel_Company     : "",
+        cbo_Company     : [],
+
+        get_today       : "",
+        get_do          : "",
+        get_di          : "",
+        get_picking     : "",
+        get_out_completion: "",
+
+        txt_dono        : "",
+        txt_rono        : "",
+        cbo_origin      : [],
+        sel_origin      : "",
+        txt_consignor   : "",
+        txt_consignor_id: "",
+        txt_consignor_pk: "",
+        txt_blno        : "",
+        dt_dofr         : "",
+        dt_doto         : "",
+  
+       
+        dt_outplan_fr   : "",
+        dt_outplan_to   : "",
+        txt_item        : "",
+        txt_remark      : "",
+
+        dxg_data        : [],
+        p_cbo_partner   : [],
+        p_cbo_status    : [],
+        p_cbo_out_status:[],
+        p_cbo_out       : [],
+        DLG_NEW_UPDATE  : false,
+        dlg_get_do      : false,
+        dxg_getro       : [],
+        dxg_detail      : [],
+
+        cbo_version     : [],
+        sel_version     : "",
+
+        TOP_BAR_PARAM   : ["C_DO", "C_DI", "C_PICKING", "C_OUT_COMPLETION"],
+        TOP_BAR_DATA    : null,
+
+        POP_PARAM       : ["_rowstatus", "PK", "DO_DT", "DO_OUT_PLAN_DT", "DO_NO", "DO_CT_NO", "DO_PARTNER_TYPE", "DO_SLIP_STATUS", "DO_CONSIGNOR_ID", "DO_CONSIGNOR_NM", "DO_CONSIGNOR_PK", "DO_TRUCK_CONTAINER", "DO_ADDRESS", "DO_OUT_TYPE", "DO_CONSIGNOR_PIC", "DO_CONTACT_NO", "DO_REMARK", "DO_VERSION", "DO_COMP_PK", "DO_PK", "DO_BIZ", "OUT_STATUS","CONSIG_PIC_PK","STORAGE_TYPE"],
+        POP_DATA        : null,
+
+        select_data_grid: [],
+
+        tlg_do_m_pk     : "",
+        tlg_do_m_version: "",
+
+        btn_revision    : true,
+        btn_save        : true,
+        btn_confirm     : true,
+        btn_cancel      : true,
+        btn_delete      : true,
+        btn_upload      : true,
+        btn_GetDO       : true,
+        btn_save_file   : true,
+
+        dlg_upload_file : false,
+        file_upload     : [],
+        file_remark     : "",
+
+        sel_Biz         : "",
+        cbo_Biz         : [],
+
+        ro_pk           : "0",
+        item_rows       : "",
+        btn_save_detail : true,
+        btn_delete_detail: true,
+        lstStorageType: [],
+        
+        isRefresh : 0,
+        objClick: "",
+      }),
+    /*############### created #######################*/
+    created() {
+      this.TOP_BAR_DATA = this._initArray(this.TOP_BAR_PARAM);
+      //console.log(this.TOP_BAR_DATA )
+      this.TOP_BAR_DATA = {
+        C_DO: 0,
+        C_DI: 0,
+        C_PICKING: 0,
+        C_OUT_COMPLETION: 0
+      };
+      //console.log(this.TOP_BAR_DATA ) 
+      this.getCompanyList();
+      this.POP_DATA = this._initArray(this.POP_PARAM);
+    },
+    /*############### watch ######################*/
+    watch: {
+      sel_Company(val) {
+        if (val) {
+          this.getCommonCode("PARTNER_TYPE");
+          this.getCommonCode("STATUS");
+          this.getCommonCode("OUT_TYPE");
+          this.getCommonCode("ORIGIN");
+          this.getCommonCode("OUT_GOING");
+          this.getCommonCode("STORAGE_TYPE");
+          this.getBizCenter();         
+        }
+      },
+      DLG_NEW_UPDATE(val) {
+        if (val == false) {
+          // if (this.action_dlg == 'SAVE' || this.action_dlg == 'DELETE' || this.action_dlg == 'CANCEL' || this.action_dlg == 'CONFIRM' || this.action_dlg == 'REVISION') {
+          //   //this.On_ResetPop();
+          //   this.On_TopBar();
+          //   this.On_GridSearch();
+          // }
+          this.tlg_do_m_pk = "";
+          this.$refs.grdDetail.Clear();
+          this.$emit("callBackData", this.isRefresh);
+        } else {
+          if (!this._hasValue(this.tlg_do_m_pk))
+          {
+            this.On_Click("NEW");
+          }
+          else
+          {       
+            this.On_CrtPop(this.tlg_do_m_his_pk)
+          }
+          // this.On_SetButton();
+        }
+      },
+      sel_version(val) {
+        if (val) {
+          this.On_CrtPop(val)
+        }
+      },
+      dlg_get_do(val) {
+        if (val) {
+          setTimeout(() => {
+            this.$refs.gridPopD.Clear();
+            this.$refs.gridPopM.Clear();
+            this.item_rows = "";
+          }, 100);
+        }
+      }
+
+    },
+    /*############### computed ######################*/
+    computed: {
+      user() {
+        return this.$store.getters["auth/user"]
+      },
+      limitHeight() {
+        return (this.windowHeight - 370)
+      },
+      scroll_height() {
+        return (this.windowHeight / 2) + 20
+      },
+      limitHeightp() {
+        return (this.windowHeight - 400)
+      },
+      limitHeight3() {
+        return (this.windowHeight - 650)
+      },
+      cwCommonParam() {
+        return {...this.$store.getters["auth/cwCommonParam"]}
+      }
+    },
+    /*############### mounted #######################*/
+    mounted() {
+      //console.log(this.user);
+      this.sel_Company = this.user.TCO_COMPANY_PK;
+      this.get_today = this._CurrentDate("");
+    },
+    /*############### methods #######################*/
+    methods: {
+      async getCompanyList() {
+        const dso = {
+          type: "list",
+          selpro: "sys_sel_list_company",
+          para: [this.user.PK]
+        };
+        const result = await this._dsoCall(dso, "select", false);
+        if (result) {
+          this.cbo_Company = result;
+        }
+      },
+      async getBizCenter() {
+        const dso = {
+          type: "list",
+          selpro: "LG_SEL_WMS_BIZ",
+          para: [this.sel_Company],
+        };
+
+        const result = await this._dsoCall(dso, "select", false);
+
+        if (result) {
+          this.cbo_Biz = result;
+        }
+
+      },
+      On_Click(obj) {
+        this.action_dlg = obj;
+        switch (obj) {
+          case "CONSIGNOR":
+            this.$refs.partnerDialog.dialogIsShow = true
+            break;
+          case "CONSIGNOR_POP":
+            this.$refs.partnerDialog.dialogIsShow = true
+            break;
+        
+          case "REVISION":          
+            break;
+          case "NEW":
+            //alert('Chưa làm xong click hoài!!!');
+            this.On_ResetPop();
+            this.btn_revision = true;
+            this.btn_save = false;
+            this.btn_confirm = true;
+            this.btn_cancel = true;
+            this.btn_delete = true;
+            this.btn_upload = true;
+            this.btn_GetDO = true;
+            break;
+          case "SAVE":
+            //alert('Chưa làm xong click hoài!!!');
+            if (this.On_ValtionSave() == true) {
+              this.On_CrtSavePop('UI');
+            }
+            break;
+          case "DELETE":
+            //alert('Chưa làm xong click hoài!!!');
+            this.On_CrtSavePop('D');
+            break;
+          case "CONFIRM":
+            //alert('Chưa làm xong click hoài!!!');
+            this.On_ConfirmCancel('CONFIRM');
+            break;
+          case "CANCEL":
+            //alert('Chưa làm xong click hoài!!!');
+            this.On_ConfirmCancel('CANCEL');
+            break;
+          case "ATTACHED_FILE":
+           
+            if (!this._hasValue(this.POP_DATA.DO_PK))
+            {
+                return;
+            }
+            this.$refs.refFilesUploadDialog.dataGrid1 = [];          
+            this.$refs.refFilesUploadDialog.P_MASTER_PK = this.POP_DATA.DO_PK;    
+            this.$refs.refFilesUploadDialog.isApprove = (this.POP_DATA.DO_SLIP_STATUS == 3 || this.POP_DATA.DO_YN == "Y" ) ;      
+            this.$refs.refFilesUploadDialog.dialogIsShow = true;  
+            //this.dlg_upload_file = true;
+            break;
+          case "SAVE_FILE":
+            alert('Chưa làm xong click hoài!!!');
+            this.On_SaveFile();
+            break;
+          case "GET_RO":
+            this.$refs.refRoStocktemDialog.dataGrid1 = [];
+            this.$refs.refRoStocktemDialog.dataGrid2 = [];
+            this.$refs.refRoStocktemDialog.modelSearch.P_TCO_COMPANY_PK = this.POP_DATA.DO_COMP_PK;
+            this.$refs.refRoStocktemDialog.modelSearch.P_TCO_BUSPLACE_PK = this.POP_DATA.DO_BIZ  ;
+            this.$refs.refRoStocktemDialog.modelSearch.P_TCO_BUSPARTNER_PK = this.POP_DATA.DO_CONSIGNOR_PK ;
+            this.$refs.refRoStocktemDialog.modelSearch.P_CONSIGNOR = this.POP_DATA.DO_CONSIGNOR_NM ;
+            this.$refs.refRoStocktemDialog.modelSearch.P_STORAGE_TYPE = this.POP_DATA.STORAGE_TYPE ;
+           
+            this.$refs.refRoStocktemDialog.dialogIsShow = true;
+              
+            break;
+          case "GET_RO_OLD":
+            if (this.POP_DATA.DO_CONSIGNOR_PK == '' || this.POP_DATA.DO_CONSIGNOR_PK == '0') {
+              this.$refs.alertDialog.showAlert("warning", "Error", "PLS_INPUT_CONSIGNOR");
+              return;
+            }
+
+            this.dlg_get_do = true;
+
+            setTimeout(() => {
+              //console.log(this.$refs)
+              this.$refs.gridPopD.Clear();
+              this.$refs.gridPopM.loadData();
+            }, 100);
+            //alert('Chưa làm xong click hoài!!!');
+            break;
+          case "POPD":
+            setTimeout(() => {
+              var result = this.$refs.gridPopM.getSelectRowsData();
+              if (result.length > 0) {
+                this.ro_pk = result[0].PK;
+                this.$refs.gridPopD.loadData();
+              }
+            }, 100);
+
+            break;
+          case "SETRO":
+            this.On_SetDataDetail();
+            break;
+          case "SAVE_DETAIL":
+            this.$refs.grdDetail.saveData();
+            break;
+          case "DELETE_DETAIL":
+            this.$refs.grdDetail.deleteRows();
+            break;
+          case "SYNC_DATA":
+
+            this.select_data_grid = this.$refs.grid_data.getSelectRowsData();
+            this.isRefresh = 0;
+            if (this.select_data_grid.length == 0) {
+              this.$refs.alertDialog.showAlert("warning", "Error", "PLS_CHOOSE_ONE_DO_TO_SYNC");
+              return;
+            }
+            var list_do = this.select_data_grid;
+
+            // list_do.forEach(item => {
+            //   this.On_SyncData(item.PK)
+            // });
+            this.On_SyncData(list_do[0].PK)
+              
+            break;
+          case "CONSIGNOR_PIC":
+              if (this.POP_DATA.DO_CONSIGNOR_PK == "")
+              {
+                this.$refs.alertDialog.showAlert("warning", "Error", "PLS_SELECT_CONSIGNOR_FIRST");
+                return;
+              }
+              this.$refs.refPartnerConfirmDialog.P_TCO_BUSPARTNER_PK = this.POP_DATA.DO_CONSIGNOR_PK ;  
+              this.$refs.refPartnerConfirmDialog.P_BUSPARTNER_NM = this.POP_DATA.DO_CONSIGNOR_NM;
+              this.$refs.refPartnerConfirmDialog.dialogIsShow = true;
+            break;
+          case 'MAKE_DI':
+             if (!this._hasValue(this.POP_DATA.DO_PK))
+            {
+              return;
+            }
+            this.objClick = "MAKE_DI";
+            this.$refs.confirmDialog.showConfirm(this.$t("do_you_want_make_ri"));
+            break;
+         
+          case "PRINT":
+              this.select_data_grid2 = this.$refs.grid_data.getSelectRowsData();              
+              if (this.select_data_grid2.length == 0) {
+                this.$refs.alertDialog.showAlert("warning", "Error", "PLS_CHOOSE_ONE_DO_TO_PRINT");
+                return;
+              }
+              // if (this.select_data_grid2[0].OUT_STATUS != "COMPLETE")
+              // {
+              //   return;
+              // }      
+              this.onReport(this.select_data_grid2[0].PK, this.select_data_grid2[0].TCO_COMPANY_PK)
+            break;
+          case "PRINT2":             
+              this.onReport(this.POP_DATA.PK, this.POP_DATA.DO_COMP_PK)
+            break;  
+          case 'AGREE_CONFIRM':
+            switch (this.objClick){
+            case "MAKE_DI":
+                this.onMakeDI();  
+              break;
+            }  
+            break;  
+        }
+      },
+      async getCommonCode(obj) {
+        var Param = [];
+        switch (obj) {
+          case "PARTNER_TYPE":
+            this.Param = "CODC0010";
+            break;
+          case "ORIGIN":
+            this.Param = "LGCM0210";
+            break;
+          case "STATUS":
+            this.Param = "CS0004";
+            break;
+          case "OUT_TYPE":
+            this.Param = "CS0002";
+            break;
+          case "OUT_GOING":
+            this.Param = "CS0001";
+            break;
+          case "STORAGE_TYPE":
+            this.Param = "LGIN0220";
+            break;  
+
+        }
+        const result = await this._getCommonCode(this.Param, this.sel_Company);
+        var para = {
+          CODE: "",
+          NAME: this.$t('select_all')
+        };
+        //console.log(result)
+        if (result.length > 0) {
+          switch (obj) {
+            case "PARTNER_TYPE":
+              this.p_cbo_partner = [...result];
+              var push_result = result;            
+              break;
+            case "ORIGIN":
+              //var push_result = result;
+              //    push_result.push(para);
+              this.cbo_origin = result;
+              //this.sel_origin = 'ALL'; 
+              break;
+            case "STATUS":
+              this.p_cbo_status = [...result];                             
+              break;
+            case "OUT_TYPE":
+              this.p_cbo_out = [...result];
+            
+              break;
+            case "OUT_GOING":
+              this.p_cbo_out_status = result;
+            break;
+            case "STORAGE_TYPE":
+              this.lstStorageType = result;
+              this.$refs.refRoStocktemDialog.dataList.lstStorageType = [...result] ;
+            break;
+          }
+        }
+      },
+      CallBack_DLG() {
+
+      },
+      handleReturnedPartner(data) {
+        switch (this.action_dlg) {
+          case "CONSIGNOR":
+            this.txt_consignor_pk = `${data.PK}`;
+            this.txt_consignor_id = `${data.PARTNER_ID}`;
+            this.txt_consignor = `${data.PARTNER_ID} - ${data.PARTNER_NAME}`;
+            this.sel_partner = `${data.PARTNER_TYPE}`;
+            break;
+          case "CONSIGNOR_POP":
+            this.POP_DATA.DO_CONSIGNOR_PK = `${data.PK}`;
+            this.POP_DATA.DO_CONSIGNOR_ID = `${data.PARTNER_ID}`;
+            this.POP_DATA.DO_CONSIGNOR_NM = `${data.PARTNER_ID} - ${data.PARTNER_NAME}`;
+            this.POP_DATA.DO_ADDRESS = `${data.ADDR1}`;
+            this.POP_DATA.DO_PARTNER_TYPE = `${data.PARTNER_TYPE}`;
+
+            this.POP_DATA.CONSIG_PIC_PK = data.TCO_BUSPARTNER_CONFIRM_PK;
+            this.POP_DATA.DO_CONSIGNOR_PIC    = data.TCO_BUSPARTNER_CONFIRM_NAME;
+            break;
+        }
+
+      },
+     
+      async On_GridSearch() {
+        //console.log(this.$refs)
+        this.$refs.grid_data.loadData();
+        /*this.sp = "CW_SEL_CS40001_01";  
+        const dso = 
+        { 
+            type: 'grid',  
+            selpro: this.sp, 
+            para: [this.sel_Company, this.txt_dono, this.txt_rono, this.sel_origin, this.txt_consignor, 
+                   this.txt_consignor_pk, this.sel_partner, this.dt_dofr, this.dt_doto, this.txt_blno, 
+                   this.sel_outgoing, this.sel_status, this.dt_outplan_fr, this.dt_outplan_to, this.txt_item, this.txt_remark]
+        };
+        const result = await this._dsoCall(dso, 'select', false) ; 
+        //console.log(result);
+        if(result) 
+          {  
+              this.dxg_data = result;    
+          }  */
+      },
+      On_SelGridSearch(e) {
+        //console.log(e);
+        /*if(e.rowType == 'data')
+        { 
+            this.select_data_grid = e.data; 
+        }*/
+
+      },
+   
+      async On_CrtPop(p_tlg_do_m_his_pk) {
+        var sp = "CW_SEL_CS40001_DO_NOCACHE";
+        var param = [p_tlg_do_m_his_pk];
+        const dso = {
+          type: 'control',
+          selpro: sp,
+          para: param
+        }
+        const result = await this._dsoCall(dso, 'select', false)
+        //console.log(result);
+        if (result) {
+          this.POP_DATA = result;
+
+        }
+        this.$refs.grdDetail.loadData();
+        this.On_SetButton();
+      },
+      async On_CrtSavePop(obj) {
+        var p_action = this.POP_DATA.PK != "" ? 'U' : 'I';
+        this.POP_DATA._rowstatus = (obj != "D") ? p_action : "D";
+        //console.log(this.POP_DATA)
+        const dso = {
+          type: 'control',
+          selpro: 'CW_SEL_CS40001_DO_NOCACHE',
+          updpro: 'CW_UPD_CS40001_DO',
+          para: [this.POP_DATA.PK],
+          elname: this.POP_PARAM,
+          data: this.POP_DATA
+        }
+        //console.log(dso)
+        const result = await this._dsoCall(dso, 'update', true);
+        //console.log(result)
+        //console.log(obj)
+        if (result) {
+          this.isRefresh = 1;
+          if (obj == 'D') {
+            //this.DLG_NEW_UPDATE = false;
+          } else {           
+            this.POP_DATA = result;
+            this.$refs.grdDetail.saveData();
+          }
+        }
+
+        this.On_SetButton();
+      },
+
+      On_ResetPop() {
+        this.POP_DATA = this._initArray(this.POP_PARAM);
+        //console.log(this.POP_DATA)
+        var reset = {
+          _rowstatus: "I",
+          PK: "",
+          DO_DT: this._CurrentDate(""),
+          DO_OUT_PLAN_DT: "",
+          DO_NO: "",
+          DO_CT_NO: "",
+          DO_PARTNER_TYPE: "",
+          DO_SLIP_STATUS: "1",
+          DO_CONSIGNOR_ID: "",
+          DO_CONSIGNOR_NM: "",
+          DO_CONSIGNOR_PK: "",
+          DO_TRUCK_CONTAINER: "",
+          DO_ADDRESS: "",
+          DO_OUT_TYPE: "01",
+          DO_CONSIGNOR_PIC: this.user.USER_NAME,
+          DO_CONTACT_NO: "",
+          DO_REMARK: "",
+          DO_VERSION: "",
+          DO_COMP_PK: this.sel_Company,
+          DO_PK: "",
+          DO_BIZ: this.cbo_Biz[0].PK,
+          OUT_STATUS :"WAITING",
+          CONSIG_PIC_PK: "",
+          STORAGE_TYPE: this.lstStorageType[0]["CODE"],
+          WMS_YN: "N",
+          DO_YN: "N"
+        };
+        this.POP_DATA = reset;
+        //console.log(this.POP_DATA)
+        this.dxg_detail = [];
+        this.tlg_do_m_pk = "";
+        this.tlg_do_m_version = "";
+        this.tlg_do_m_his_pk = "";
+        this.cbo_version = [];
+        this.sel_version = "";
+        setTimeout(() => {
+          this.$refs.grdDetail.Clear();
+        }, 100);
+
+        this.On_SetButton();
+      },
+      On_ValtionSave() {
+        if (this.POP_DATA.DO_CONSIGNOR_PK == '' || this.POP_DATA.DO_CONSIGNOR_PK == '0') {
+          this.$refs.alertDialog.showAlert("warning", "Error", "PLS_INPUT_CONSIGNOR");
+          return false;
+        }
+        if (this.POP_DATA.DO_DT == '') {
+          this.$refs.alertDialog.showAlert("warning", "Error", "PLS_INPUT_DO_DATE");
+          return false;
+        }
+        if (this.POP_DATA.DO_TRUCK_CONTAINER == '') {
+          this.$refs.alertDialog.showAlert("warning", "Error", "PLS_INPUT_DO_TRUCK_CONTAINER");
+          return false;
+        }
+        if (this.POP_DATA.DO_CONSIGNOR_PIC == '') {
+          this.$refs.alertDialog.showAlert("warning", "Error", "PLS_INPUT_DO_CONSIGNOR_PIC");
+          return false;
+        }
+        if (this.POP_DATA.DO_CONTACT_NO == '') {
+          this.$refs.alertDialog.showAlert("warning", "Error", "PLS_INPUT_DO_CONTACT_NO");
+          return false;
+        }
+        return true;
+      },
+      async On_ConfirmCancel(obj) {
+        this.select_data_grid = this.$refs.grdDetail.getDataSource();
+        console.log(this.select_data_grid)
+        if (this.select_data_grid.length == 0) {
+          this.$refs.alertDialog.showAlert("warning", "Error", "PLS_INPUT_DO_DETAIL_FIRST");
+          return;
+        }
+
+        var p_confirm_yn = '';
+        switch (obj) {
+          case "CONFIRM":
+            p_confirm_yn = 'Y';
+            break;
+          case "CANCEL":
+            p_confirm_yn = 'N';
+            break;
+        }
+
+        const dso = {
+          type: "process",
+          updpro: "CW_PRO_CS40001_CFM_DO",
+          para: [this.sel_Company, this.POP_DATA.PK, p_confirm_yn]
+        };
+        const result = await this._dsoCall(dso, "process", false);
+        var color_msg = result[0].STATUS == 'E' ? "warning" : "success";
+        this.showNotification(color_msg, this.$t(result[0].ERROR_ID) + ": " + result[0].ERROR_NAME, "", 5000);
+        this.isRefresh = 1;
+        this.On_CrtPop(this.POP_DATA.PK);
+      },
+
+      On_SetButton() {
+        switch (this.POP_DATA.DO_SLIP_STATUS) {
+          case "1":
+            this.btn_revision = true;
+            this.btn_save = false;
+            this.btn_confirm = false;
+            this.btn_cancel = true;
+            this.btn_delete = false;
+            this.btn_upload = false;
+            this.btn_GetDO = false;
+            this.btn_save_file = false;
+            this.btn_save_detail = false;
+            this.btn_delete_detail = false;
+
+            if (this.POP_DATA.PK == "0") {
+              this.btn_revision = true;
+              this.btn_save = false;
+              this.btn_confirm = true;
+              this.btn_cancel = true;
+              this.btn_delete = true;
+              this.btn_upload = true;
+              this.btn_GetDO = true;
+              this.btn_save_file = true;
+              this.btn_save_detail = true;
+              this.btn_delete_detail = true;
+            }
+            break;
+          case "2":
+            this.btn_revision = true;
+            this.btn_save = false;
+            this.btn_confirm = false;
+            this.btn_cancel = true;
+            this.btn_delete = false;
+            this.btn_upload = false;
+            this.btn_GetDO = false;
+            this.btn_save_file = false;
+            this.btn_save_detail = false;
+            this.btn_delete_detail = false;
+            break;
+          case "3":
+            this.btn_revision = false;
+            this.btn_save = true;
+            this.btn_confirm = true;
+            this.btn_cancel = false;
+            this.btn_delete = true;
+            this.btn_upload = false;
+            this.btn_GetDO = true;
+            this.btn_save_file = true;
+            this.btn_save_detail = true;
+            this.btn_delete_detail = true;
+            break;
+          case "4":
+            this.btn_revision = true;
+            this.btn_save = false;
+            this.btn_confirm = false;
+            this.btn_cancel = true;
+            this.btn_delete = false;
+            this.btn_upload = false;
+            this.btn_GetDO = false;
+            this.btn_save_file = false;
+            this.btn_save_detail = false;
+            this.btn_delete_detail = false;
+            break;
+        }
+        //alert(this.action_dlg)
+      },
+      On_SaveFile() {
+        //console.log(this.file_upload);
+        //console.log(this.file_upload);
+      },
+      onFilePicked(file) {
+        //console.log(file);    
+        var reader = new FileReader();
+        //console.log(reader);
+        reader.readAsDataURL(file[0])
+        reader.onload = (e) => {
+          //console.log(e)
+        };
+      },
+      On_SelPopD() {
+        this.item_rows = (this.$refs.gridPopD.getSelectRowsData().length) + "  " + this.$t("row(s)");
+
+      },
+      On_SetDataDetail() {
+        var objData = this.$refs.gridPopD.getSelectRowsData();
+        var objDataDetail = this.$refs.grdDetail.getDataSource();
+
+        objData.forEach((item) => {
+          var p_status = "I";
+          objDataDetail.forEach((row) => {
+            if (item.TLG_RO_M_PK == row.TLG_RO_M_PK && item.PK == row.TLG_RO_D_PK) {
+
+              p_status = "U";
+              row.QTY = row.QTY + item.QTY;
+              row.BALANCE = row.BALANCE + item.QTY;
+              row._rowstatus = 'u';
+            }
+          });
+          if (p_status == 'I') {
+
+            let insertRow = {};
+            insertRow.TLG_DO_D_HIS_PK = "";
+            insertRow.TLG_DO_D_PK     = "";
+            insertRow.TLG_DO_M_PK     = this.POP_DATA.DO_PK;
+            insertRow.TLG_RO_M_PK     = item.TLG_RO_M_PK;
+            insertRow.TLG_RO_D_PK     = item.PK;
+            insertRow.TLG_DO_M_HIS_PK = this.POP_DATA.PK;
+            insertRow.SEQ             = this.$refs.grdDetail.getDataSource().length + 1;
+            insertRow.RO_NO           = item.RO_NO;
+            insertRow.RO_DATE         = item.RO_DATE;
+            insertRow.CATEROGY        = item.CATEROGY;
+            insertRow.ITEM_CODE       = item.ITEM_CODE;
+            insertRow.ITEM_NAME       = item.ITEM_NAME;
+            insertRow.UOM             = item.UOM;
+            insertRow.WEIGHT_UNIT     = item.WEIGHT_UNIT;
+            insertRow.QTY             = item.QTY;
+            insertRow.TOTAL_WEIGHT    = item.TOTAL_WEIGHT;
+            insertRow.P_SIZE          = item.P_SIZE;
+            insertRow.LOT_NO          = item.LOT_NO;
+            insertRow.EXPIRE_DATE     = item.EXPIRE_DATE;
+            insertRow.MANU_DATE       = item.MANUFACT_DATE;
+            insertRow.MEASURE_YN      = item.MEASURE_YN;
+            this.$refs.grdDetail.addRowStruct(insertRow);
+          }
+        });
+        this.On_Click("SAVE_DETAIL");
+        this.dlg_get_do = false;
+
+      },
+
+      callBackROStockItem(objData) {
+      if (objData) {
+
+        var objDataDetail = this.$refs.grdDetail.getDataSource();
+
+        objData.forEach(item => {
+          var p_status = "I";
+          objDataDetail.forEach((row) => {
+            if (item.TLG_RO_M_PK == row.TLG_RO_M_PK && item.TLG_RO_D_PK == row.TLG_RO_D_PK) {
+
+              p_status = "U";
+              row.QTY = row.QTY + item.QTY;
+              row.BALANCE = row.BALANCE + item.QTY;
+              row._rowstatus = 'u';
+            }
+          });
+          if (p_status == 'I') {
+
+            let insertRow = {};
+            insertRow.TLG_DO_D_HIS_PK = "";
+            insertRow.TLG_DO_D_PK     = "";
+            insertRow.TLG_DO_M_PK     = this.POP_DATA.DO_PK;
+            insertRow.TLG_RO_M_PK     = item.TLG_RO_M_PK;
+            insertRow.TLG_RO_D_PK     = item.TLG_RO_D_PK;
+            insertRow.TLG_DO_M_HIS_PK = this.POP_DATA.PK;
+            insertRow.SEQ             = this.$refs.grdDetail.getDataSource().length + 1;
+            insertRow.RO_NO           = item.RO_NO;
+            insertRow.RO_DATE         = item.RO_DATE;
+            insertRow.CATEROGY        = item.CATEROGY;
+            insertRow.ITEM_CODE       = item.ITEM_CODE;
+            insertRow.ITEM_NAME       = item.ITEM_NAME;
+            insertRow.UOM             = item.UOM;
+            insertRow.WEIGHT_UNIT     = item.W_COUNT;
+            insertRow.QTY             = item.P_COUNT;
+            insertRow.TOTAL_WEIGHT    = item.QTY;
+            insertRow.P_SIZE          = item.P_SIZE;
+            insertRow.LOT_NO          = item.LOT_NO;
+            insertRow.EXPIRE_DATE     = item.EXPIRE_DATE;
+            insertRow.MANU_DATE       = item.MANUFACT_DATE;
+            insertRow.MEASURE_YN      = item.MEASURE_YN;
+            this.$refs.grdDetail.addRowStruct(insertRow);
+          }
+
+        });
+      }
+    },
+
+      async On_SyncData(P_PK) {
+        const dso = {
+          type: "process",
+          updpro: "CW_DO_SYNC",
+          para: [P_PK]
+        };
+        const result = await this._dsoCall(dso, "process", false);
+        if (result) {
+              this.showNotification("success","Information",this.$t("success"));
+              this.$refs.grid_data.loadData();      
+      }
+      },
+      On_CheckQty(e) {
+        var item = e.data;
+        if (e.data.QTY > e.data.BALANCE) {
+          this.$refs.alertDialog.showAlert("warning", "Error", "QTY_GREATER_THAN_BALANCE_QTY");
+          e.data.QTY = e.data.BALANCE;
+        }
+      },
+      On_CheckQtyDetail(e) {
+        var item = e.data;
+        var bal_qty = e.data.BALANCE + e.data.CUR_QTY;
+        if (e.data.QTY > bal_qty) {
+          this.$refs.alertDialog.showAlert("warning", "Error", "CAN_NOT_ADJUST_PLUS_QTY");
+          e.data.QTY = e.data.CUR_QTY;
+        }
+
+        if (e.data.QTY < Number(e.data.DI_QTY)) {
+          this.$refs.alertDialog.showAlert("warning", "Error", "CAN_NOT_ADJUST_MINUS_QTY");
+          e.data.QTY = e.data.CUR_QTY;
+        }
+      },
+      callBackData(item) 
+      {     
+          if(item)
+          {  
+            this.POP_DATA.CONSIG_PIC_PK = item.PK;
+            this.POP_DATA.DO_CONSIGNOR_PIC    = item.CONFIRM_NAME;       
+          }
+      },
+
+      callBackDataPop03(obj) {        
+      if (obj == 1)
+          {
+            this.On_CrtPop(this.POP_DATA.PK);
+          }       
+      },
+      
+
+      async onMakeDI(obj) {        
+      },
+
+       async onReport(PK, TCO_COMPANY_PK) {
+        let p_param = [PK];
+        let report_no = "01";
+        let report_path = "";
+        let report_name = "";      
+        let excel = [];
+        let report_name_ext = "pdf";
+
+
+        switch(report_no) { 
+          case "01": {
+            report_path = "report/CS/40/rpt_CS40001_01.xlsx"; 
+            report_name = "rpt_CS40001_01." + report_name_ext; 
+
+
+            excel = [
+              //sheet1
+              {
+                sheet: 1,               
+                insertRange: [
+                  { range: "A1:K3", proc: "CW_RPT_BUSPLACE_INFO", params: [this.POP_DATA.DO_BIZ],imageColumns: ["COM_PIC"]   },//header
+                  { range: "A5:K14", proc: "CW_RPT_CS40001_01_1", params: [...p_param]  },//master
+                ],
+                insertRows: [
+                  {                      
+                    startRow: 13, proc: "CW_RPT_CS40001_01_2", params: [...p_param], stringColumns: [ "ITEM_CODE","ITEM_NAME"],
+                  }
+                ],
+              },
+            ];
+
+            break;
+          }
+
+          default: report_path=""; break;
+        }
+
+        if(!report_path) {
+          this.showNotification(
+              "danger",
+              this.$t("please_select_report"),
+              "",
+              4000
+            );
+          return;
+        }
+
+        const res = await this.$axios.$get('/dso/makereport', { responseType: "blob", params:{ template:  report_path ,excel: JSON.stringify(excel), convert: report_name_ext } }  );
+        if(res){
+          this._ExcelSaveAs(res, report_name);         
+        } else {
+          
+          this.showNotification(
+            "danger",
+            this.$t("fail_to_export_report"),
+            "",
+            4000
+          );
+        }
+
+      },
+
+
+    }
+  };
+/*==================================================================== END export default  ========================================================================================*/
+</script>
+<!-- ================================================================= END SCRIPT  ============================================================================================== -->

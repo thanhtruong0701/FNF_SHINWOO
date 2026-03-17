@@ -1,0 +1,508 @@
+<template>
+  <v-container fluid class="px-0 pt-0"  v-resize="onResize">
+    <BaseTabs>
+        <BaseTab :name="$t('time_summary')">
+            <v-row align="center" class="px-2">
+                <hr-basic-filter ref="filter"
+                    @onsearch="onSearch" :buttons="['search']"
+                ></hr-basic-filter>
+            </v-row>
+
+            <v-row class="px-4 py-1" justify="center" align="center">
+                <v-col cols="12" lg="3" class="py-1 px-1">
+                    <v-select dense hide-details outlined
+                        item-value="PK" item-text="TEXT" :label="$t('work_group')"
+                        :items="lstWG" v-model="selectedWG"
+                        class="white"></v-select>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-1 py-1">
+                   <v-select dense hide-details outlined
+                        item-value="PK" item-text="TEXT" :label="$t('work_shift')"
+                        :items="lstWS" v-model="selectedWS"
+                        class="white"></v-select>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-0 py-1">
+                    <v-row no-gutters >
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <BaseDatePicker v-model="selectedFromDate" outlined  :label="$t('from')" default class="px-0"></BaseDatePicker>
+                        </v-col>
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <BaseDatePicker v-model="selectedToDate" outlined  :label="$t('to')" default class="px-0"></BaseDatePicker>
+                        </v-col>
+                    </v-row>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-1 py-1" align="right" >
+                   <v-select dense hide-details outlined
+                        item-value="CODE" item-text="NAME" :label="$t('type')"
+                        :items="lstType" v-model="selectedType"
+                        class="white"></v-select>
+                </v-col>
+
+            </v-row>
+
+            <v-row>
+                <hr-grid ref='idGrid'  :height="limitHeight" :header="header" :editable="false" :multiselect="true" @onRowPrepared="changeBackground"   ></hr-grid>
+            </v-row>
+            
+        </BaseTab>
+
+        <BaseTab :name="$t('wt_n_ot')">
+            <v-row align="center" class="px-2">
+                <hr-basic-filter ref="filter2"
+                    @onsearch="onSearch2" :buttons="['search']"
+                ></hr-basic-filter>
+            </v-row>
+
+            <v-row class="px-4 py-1" >
+                <v-col cols="12" lg="3" class="px-1 py-1">
+
+                    <v-select dense hide-details outlined
+                        item-value="CODE" item-text="NAME" :label="$t('option')"
+                        :items="lstOpt1" v-model="selectedOpt1"
+                        class="white"></v-select>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-0 py-1">
+                    <v-row no-gutters v-show="selectedOpt1 !=='period'">
+                        <v-col cols="12" :lg="selectedOpt1 ==='year' ? 12: 0" v-show="selectedOpt1 ==='year'" class="px-1 ">
+                            <BaseDatePicker v-model="selectedYear2" outlined  :label="$t('year')" default class="px-0" year ></BaseDatePicker>
+                        </v-col>
+                        <v-col cols="12" :lg="selectedOpt1 ==='month' ? 12: 0" v-show="selectedOpt1 ==='month'" class="px-1 ">
+                           <BaseDatePicker v-model="selectedMonth2" outlined  :label="$t('month')" default class="px-0" month ></BaseDatePicker>
+                        </v-col>
+                    </v-row>
+                    <v-row no-gutters v-show="selectedOpt1 ==='period'">
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <BaseDatePicker v-model="selectedFromDate2" outlined  :label="$t('from')" default class="px-0"></BaseDatePicker>
+                        </v-col>
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <BaseDatePicker v-model="selectedToDate2" outlined  :label="$t('to')" default class="px-0"></BaseDatePicker>
+                        </v-col>
+                    </v-row>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-0 py-1">
+                    <v-row no-gutters >
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <v-select dense hide-details outlined
+                                item-value="CODE" item-text="NAME" :label="$t('option')"
+                                :items="lstOpt2" v-model="selectedOpt2"
+                                class="white"></v-select>
+                        </v-col>
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <v-select dense hide-details outlined
+                                item-value="CODE" item-text="NAME" :label="$t('filter')"
+                                :items="lstFilter2" v-model="selectedFilter2"
+                                class="white"></v-select>
+                        </v-col>
+                    </v-row>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-0 py-1">
+                    <v-row no-gutters >
+                        <v-col cols="12" :lg="selectedFilter2 !== 'between' ? 12 : 6" class="px-1 ">
+                            <v-text-field clearable dense hide-details outlined  :label="$t('value')" v-model="selectedFromValue2" ></v-text-field>
+                        </v-col>
+                        <v-col cols="12" :lg="selectedFilter2 !== 'between' ? 0 : 6" class="px-1 ">
+                            <v-text-field clearable dense hide-details outlined  :label="$t('to_value')" v-model="selectedToValue2" v-show="selectedFilter2 === 'between'"></v-text-field>
+                        </v-col>
+                    </v-row>
+                </v-col>
+
+
+            </v-row>
+
+            <v-row>
+                <hr-grid ref='idGrid2'  :height="limitHeight" :header="header2" :editable="false" :multiselect="true"  ></hr-grid>
+            </v-row>
+        </BaseTab>
+
+        <BaseTab :name="$t('monthly_ot')">
+            <v-row align="center" class="px-2">
+                <hr-basic-filter ref="filter3"
+                    @onsearch="onSearch3" :buttons="['search']"
+                ></hr-basic-filter>
+            </v-row>
+            <v-row class="px-4 py-1" >
+                <v-col cols="12" lg="3" class="px-1 py-1">
+                    <BaseDatePicker v-model="selectedYear3" outlined  :label="$t('year')" default class="px-0" year ></BaseDatePicker>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-0 py-1">
+                    <v-row no-gutters >
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <v-select dense hide-details outlined
+                                item-value="CODE" item-text="NAME" :label="$t('option')"
+                                :items="lstOpt3" v-model="selectedOpt3"
+                                class="white"></v-select>
+                        </v-col>
+                        <v-col cols="12" lg="6" class="px-1 ">
+                            <v-select dense hide-details outlined
+                                item-value="CODE" item-text="NAME" :label="$t('filter')"
+                                :items="lstFilter3" v-model="selectedFilter3"
+                                class="white"></v-select>
+                        </v-col>
+                    </v-row>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-0 py-1">
+                    <v-row no-gutters >
+                        <v-col cols="12" :lg="selectedFilter3 !== 'between' ? 12 : 6" class="px-1 ">
+                            <v-text-field clearable dense hide-details outlined  :label="$t('value')" v-model="selectedFromValue3" ></v-text-field>
+                        </v-col>
+                        <v-col cols="12" :lg="selectedFilter3 !== 'between' ? 0 : 6" class="px-1 ">
+                            <v-text-field clearable dense hide-details outlined  :label="$t('to_value')" v-model="selectedToValue3" v-show="selectedFilter3 === 'between'"></v-text-field>
+                        </v-col>
+                    </v-row>
+                </v-col>
+
+                <v-col cols="12" lg="3" class="px-0 py-1">
+                    
+                </v-col>
+
+
+            </v-row>
+
+            <v-row>
+                <hr-grid ref='idGrid3'  :height="limitHeight" :header="header3" :editable="false" :multiselect="true"  ></hr-grid>
+            </v-row>
+
+        </BaseTab>
+        
+    </BaseTabs>
+  </v-container>  
+</template> 
+
+
+
+
+
+
+<script>
+import HRBasicGrid from '@/components/part/10/controls/hr_grid.vue';
+import HRBasicFilter from '@/components/part/10/controls/hr_basic_filter.vue';
+import Swal from 'sweetalert2/dist/sweetalert2.js'
+import 'sweetalert2/src/sweetalert2.scss'
+import moment from "moment";
+
+
+  export default {
+    layout: 'default',
+    middleware: 'user',
+
+    components: { 
+      'hr-grid' :HRBasicGrid ,
+      'hr-basic-filter' :HRBasicFilter ,
+    },
+
+    data: () => ({
+        header:[],
+        header2:[],
+        header3:[],
+        lstWG:[],
+        lstWS:[],
+        lstType:[],
+        lstOrg: [],
+        lstOpt1:[],
+        lstOpt2:[],
+        lstOpt3:[],
+        lstFilter2:[],
+        lstFilter3:[],
+
+        selectedWG: "ALL",
+        selectedWS: "ALL",
+        selectedType: "ALL",
+        selectedFromDate:null,
+        selectedToDate: null,
+
+        selectedYear2: null,
+        selectedMonth2: null,
+        selectedFromDate2:null,
+        selectedToDate2: null,
+        selectedOpt1:'month',
+        selectedOpt2:'wt',
+        selectedOpt3:'total',
+        selectedFilter2: 'between',
+        selectedFromValue2: null,
+        selectedToValue2: null,
+        selectedYear3:null,
+        selectedFilter3: 'between',
+        selectedFromValue3: null,
+        selectedToValue3: null,
+
+        
+    }),
+
+    computed:
+    {
+      user: function()
+      {
+          return this.$store.getters["auth/user"];
+      },
+      limitHeight() { return this.windowHeight / 3*2 },
+     
+    },
+
+    created() {
+      this.selectedCompany = this.user.TCO_COMPANY_PK;
+      this.createHeader();
+    },
+
+    watch:{
+        selectedOpt1(val) {
+            if(val !=='period') {
+                this.changePeriod(val);
+            }
+        },
+        selectedMonth2(val) {
+            this.changePeriod('month');
+        }
+    },
+
+
+   
+    methods: {
+
+        changePeriod(obj) {
+            if(obj === 'month') {
+                let value = this.selectedMonth2;
+                let dtFrom = moment(value+"01") .format("YYYYMMDD");
+                let dtTo = moment(dtFrom).endOf("month").format("YYYYMMDD");
+
+                this.selectedFromDate2 = dtFrom;
+                this.selectedToDate2 = dtTo;
+            } else if(obj === 'year') {
+                this.selectedFromDate2 = this.selectedYear2 + '0101';
+                this.selectedToDate2 = this.selectedYear2 + '1231';
+            }
+        },
+      
+        async prepareCommonData(){
+            this.lstWS = await this._getWorkShift(this.user.TCO_COMPANY_PK);
+            this.lstWG = await this._getWorkGroup(this.user.TCO_COMPANY_PK);
+            this.lstOrg = await this._getOrgByUser(this.user.PK);
+
+            this.lstWS.push({PK:'ALL', TEXT:this.$t('select_all')});
+            this.lstWG.push({PK:'ALL', TEXT:this.$t('select_all')});
+
+            this.lstType = [
+                { CODE: "1", NAME: this.$t("incorrect_time") },
+                { CODE: "2", NAME: this.$t("in_lately") },
+                { CODE: "3", NAME: this.$t("out_early") },
+                { CODE: "4", NAME: this.$t("mod_by_hand") },
+                { CODE: "6", NAME: this.$t("in_lately_or_out_early") },
+                { CODE: "ALL", NAME: this.$t("select_all") },
+            ];
+
+            this.lstOpt1 = [
+                { CODE: "month", NAME: this.$t("month") },
+                { CODE: "year", NAME: this.$t("year") },
+                { CODE: "period", NAME: this.$t("period") },
+               
+            ];
+
+            this.lstOpt2 = [
+                { CODE: "wt", NAME: this.$t("wt") },
+                { CODE: "ot", NAME: this.$t("ot") },
+                { CODE: "ht", NAME: this.$t("ht") },
+                { CODE: "nt", NAME: this.$t("nt") },
+                { CODE: "nt2", NAME: this.$t("nt2") },
+                { CODE: "nt3", NAME: this.$t("nt3") },
+                { CODE: "total_ot", NAME: this.$t("total_ot") },
+                { CODE: "total_nt", NAME: this.$t("total_nt") },
+            ];
+
+            this.lstFilter2 = [
+                { CODE: "=", NAME: this.$t("=") },
+                { CODE: ">", NAME: this.$t(">") },
+                { CODE: "<", NAME: this.$t("<") },
+                { CODE: ">=", NAME: this.$t(">=") },
+                { CODE: "<=", NAME: this.$t("<=") },
+                { CODE: "between", NAME: this.$t("between") },
+            ];
+
+            this.lstOpt3 = [
+                { CODE: "jan", NAME: this.$t("jan") },
+                { CODE: "feb", NAME: this.$t("feb") },
+                { CODE: "mar", NAME: this.$t("mar") },
+                { CODE: "apr", NAME: this.$t("apr") },
+                { CODE: "may", NAME: this.$t("may") },
+                { CODE: "jun", NAME: this.$t("jun") },
+                { CODE: "jul", NAME: this.$t("jul") },
+                { CODE: "aug", NAME: this.$t("aug") },
+                { CODE: "sep", NAME: this.$t("sep") },
+                { CODE: "oct", NAME: this.$t("oct") },
+                { CODE: "nov", NAME: this.$t("nov") },
+                { CODE: "dec", NAME: this.$t("dec") },
+                { CODE: "total", NAME: this.$t("total") },
+            ];
+
+            this.lstFilter3 = [
+                { CODE: "=", NAME: this.$t("=") },
+                { CODE: ">", NAME: this.$t(">") },
+                { CODE: "<", NAME: this.$t("<") },
+                { CODE: ">=", NAME: this.$t(">=") },
+                { CODE: "<=", NAME: this.$t("<=") },
+                { CODE: "between", NAME: this.$t("between") },
+            ];
+
+            this.changePeriod(this.selectedOpt1);
+        },
+
+        async createHeader(){
+
+            await this.prepareCommonData();
+
+            this.header = [
+                { title: this.$t("tco_org_pk" )     , field:"TCO_ORG_PK"        , editable: false  , type: "list", datasource: { KEY: 'PK', VALUE:'TEXT', data: this.lstOrg}, width:200},
+                { title: this.$t("emp_id" )         , field:"EMP_ID"            , editable: false  , type: ""},
+                { title: this.$t("full_name")       , field:"FULL_NAME"         , editable: false  , type: "", width:200},
+                { title: this.$t("thr_wg_pk" )     , field:"THR_WG_PK"          , editable: false  , type: ""},
+                { title: this.$t("thr_ws_pk" )     , field:"THR_WS_PK"          , editable: false  , type: ""},
+                
+                { title: this.$t("work_dt" )     , field:"WORK_DT"          , editable: false  , type: "date"},
+
+                { title: this.$t("IN" )         , field:"IN"          , editable: false  , type: "",width:50},
+                { title: this.$t("OUT" )        , field:"OUT"          , editable: false  , type: "",width:50},
+                { title: this.$t("WT" )         , field:"WT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("OT" )         , field:"OT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("NT" )         , field:"NT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("NT2" )        , field:"NT2"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("NT3" )        , field:"NT3"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("HT" )         , field:"HT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("IN_LATELY" )     , field:"LATELY"          , editable: false  , type: "",width:100},
+                { title: this.$t("OUT_EARLY" )      , field:"EARLY"          , editable: false  , type: "",width:100},
+                { title: this.$t("BY_HAND" )     , field:"BY_HAND"          , editable: false  , type: ""},
+                { title: this.$t("MOD_BY" )         , field:"MOD_BY"          , editable: false  , type: ""},
+                { title: this.$t("NO_SCAN" )     , field:"NO_SCAN"          , editable: false  , type: ""},
+               
+            ];
+
+
+            this.header2 = [
+                { title: this.$t("tco_org_pk" )     , field:"TCO_ORG_PK"        , editable: false  , type: "list", datasource: { KEY: 'PK', VALUE:'TEXT', data: this.lstOrg}, width:200},
+                { title: this.$t("emp_id" )         , field:"EMP_ID"            , editable: false  , type: ""},
+                { title: this.$t("full_name")       , field:"FULL_NAME"         , editable: false  , type: "", width:200},
+
+                { title: this.$t("WT" )         , field:"WT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("OT" )         , field:"OT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("NT" )         , field:"NT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("NT2" )        , field:"NT2"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("NT3" )        , field:"NT3"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+                { title: this.$t("HT" )         , field:"HT"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+
+                { title: this.$t("total_ot" )   , field:"TOTAL_OT"          , editable: false  , type: "",width:150, format:"###,###,###.##"},
+                { title: this.$t("total_nt" )   , field:"TOTAL_NT"          , editable: false  , type: "",width:150, format:"###,###,###.##"},
+            ];
+
+            this.header3 = [
+                { title: this.$t("tco_org_pk" )     , field:"TCO_ORG_PK"        , editable: false  , type: "list", datasource: { KEY: 'PK', VALUE:'TEXT', data: this.lstOrg}, width:200},
+                { title: this.$t("emp_id" )         , field:"EMP_ID"            , editable: false  , type: ""},
+                { title: this.$t("full_name")       , field:"FULL_NAME"         , editable: false  , type: "", width:200},
+
+                { title: this.$t("jan" )         , field:"JAN"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("feb" )         , field:"FEB"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("mar" )         , field:"MAR"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("apr" )         , field:"APR"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("may" )         , field:"MAY"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("jun" )         , field:"JUN"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("jul" )         , field:"JUL"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("aug" )         , field:"AUG"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("sep" )         , field:"SEP"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("oct" )         , field:"OCT"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("nov" )         , field:"NOV"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+                { title: this.$t("dec" )         , field:"DEC"  , group1:this.$t("month")        , editable: false  , type: "",width:75, format:"###,###,###.##"},
+
+                { title: this.$t("total" )         , field:"TOTAL"          , editable: false  , type: "",width:50, format:"###,###,###.##"},
+            ];
+           
+        },
+
+        changeBackground(e){
+            if(e.rowType === "data") {
+              
+              let cells = e.cells;
+              cells.forEach(x => {
+                let colName = x.column.name;
+                if(colName == "WORK_DT" && e.data.HOL_TYPE=='SUN') {
+                    x.cellElement.style.backgroundColor =  "#ffcb3d";
+                    x.cellElement.style.color = "#000000";
+                }
+
+                if(colName == "WORK_DT" && e.data.HOL_TYPE=='HOL') {
+                    x.cellElement.style.backgroundColor =  "#3dc2ff";
+                    x.cellElement.style.color = "#FFFFFF";
+                }
+
+              })
+          }
+        },
+
+
+        async onSearch(p_search) {
+            let pa = p_search;
+
+            pa.push(this.selectedWG);
+            pa.push(this.selectedWS);
+            pa.push(this.selectedFromDate);
+            pa.push(this.selectedToDate);
+            pa.push(this.selectedType);
+            
+            
+
+            const dso = {
+                type: 'grid',
+                selpro: 'hr_sel_1210040_time_summary',
+                para: pa
+            }
+
+            this.$refs.idGrid.onSearch(dso);
+        },
+
+
+        async onSearch2(p_search) {
+            let pa = p_search;
+
+            pa.push(this.selectedFromDate2);
+            pa.push(this.selectedToDate2);
+            pa.push(this.selectedOpt2);
+            pa.push(this.selectedFilter2);
+            pa.push(this.selectedFromValue2);
+            pa.push(this.selectedToValue2);
+
+         
+
+            const dso = {
+                type: 'grid',
+                selpro: 'hr_sel_1210040_time_summary_2',
+                para: pa
+            }
+
+            this.$refs.idGrid2.onSearch(dso);
+        },
+
+        async onSearch3(p_search) {
+            let pa = p_search;
+
+            pa.push(this.selectedYear3);
+            pa.push(this.selectedOpt3);
+            pa.push(this.selectedFilter3);
+            pa.push(this.selectedFromValue3);
+            pa.push(this.selectedToValue3);
+
+            const dso = {
+                type: 'grid',
+                selpro: 'hr_sel_1210040_time_summary_3',
+                para: pa
+            }
+
+            this.$refs.idGrid3.onSearch(dso);
+        },
+    } 
+
+
+  }
+</script>
